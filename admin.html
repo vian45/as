@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - WebGIS Tata Ruang TTS</title>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- CSS Admin -->
+    <link rel="stylesheet" href="css/admin.css">
+    
+    <style>
+        /* Fallback CSS jika file admin.css tidak ditemukan */
+        .error-fallback {
+            display: none;
+        }
+        
+        /* Style tambahan untuk tampilan tanpa chart */
+        .recent-applications {
+            margin-top: 30px;
+        }
+        
+        .stats-grid {
+            margin-bottom: 20px;
+        }
+        
+        /* Responsive table */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e1e5ec;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        .data-table th {
+            background: #f1f4f8;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #0b3d6d;
+        }
+        
+        .data-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e1e5ec;
+        }
+        
+        .data-table tr:hover {
+            background: #f5f7fa;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-badge.Masuk {
+            background: #3498db20;
+            color: #3498db;
+        }
+        
+        .status-badge.Diproses {
+            background: #f39c1220;
+            color: #f39c12;
+        }
+        
+        .status-badge.Ditolak {
+            background: #e74c3c20;
+            color: #e74c3c;
+        }
+        
+        .status-badge.Terbit {
+            background: #2ecc7120;
+            color: #2ecc71;
+        }
+        
+        .action-btn {
+            padding: 5px 8px;
+            margin: 0 2px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .action-btn.edit {
+            background: #3498db20;
+            color: #3498db;
+        }
+        
+        .action-btn.delete {
+            background: #e74c3c20;
+            color: #e74c3c;
+        }
+        
+        .action-btn.view {
+            background: #2ecc7120;
+            color: #2ecc71;
+        }
+        
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .filter-bar input,
+        .filter-bar select {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: #0b3d6d;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #f1f4f8;
+            color: #333;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .page-btn {
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 650px;
+            max-width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .close {
+            position: absolute;
+            right: 15px;
+            top: 10px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #e74c3c;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #0b3d6d;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #0b3d6d;
+            box-shadow: 0 0 0 2px rgba(11,61,109,0.1);
+        }
+        
+        /* Style untuk upload file */
+        .file-upload {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            background: #f9f9f9;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+        
+        .file-upload:hover {
+            border-color: #0b3d6d;
+            background: #f0f4fa;
+        }
+        
+        .file-upload i {
+            font-size: 40px;
+            color: #0b3d6d;
+            margin-bottom: 10px;
+        }
+        
+        .file-upload p {
+            margin: 5px 0;
+            color: #666;
+        }
+        
+        .file-upload small {
+            color: #999;
+            font-size: 12px;
+        }
+        
+        .file-info {
+            background: #e8f4fd;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .file-info i {
+            color: #0b3d6d;
+            margin-right: 5px;
+        }
+        
+        .remove-file {
+            color: #e74c3c;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .remove-file:hover {
+            color: #c0392b;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        /* Info file upload */
+        .upload-info {
+            background: #f8f9fa;
+            border-left: 3px solid #0b3d6d;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        
+        .upload-info i {
+            color: #0b3d6d;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="img/logo.png" alt="Logo" class="logo" onerror="this.src='https://via.placeholder.com/40x40?text=Logo'">
+                <h3>Admin Panel</h3>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="active" onclick="showSection('dashboard'); return false;">
+                    <i class="fas fa-tachometer-alt"></i> <span>Dashboard</span>
+                </a>
+                <a href="#" onclick="showSection('permohonan'); return false;">
+                    <i class="fas fa-file-signature"></i> <span>Permohonan</span>
+                </a>
+                <a href="#" onclick="showSection('arsip'); return false;">
+                    <i class="fas fa-archive"></i> <span>Arsip</span>
+                </a>
+                <a href="#" onclick="showSection('pengguna'); return false;">
+                    <i class="fas fa-users"></i> <span>Pengguna</span>
+                </a>
+                <a href="#" onclick="showSection('pengaturan'); return false;">
+                    <i class="fas fa-cog"></i> <span>Pengaturan</span>
+                </a>
+                <a href="#" onclick="logout(); return false;" class="logout">
+                    <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <p>© 2026 PUPR TTS</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="content-header">
+                <div class="header-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2 id="page-title">Dashboard</h2>
+                </div>
+                <div class="header-right">
+                    <div class="admin-profile" onclick="showProfile()">
+                        <i class="fas fa-user-circle"></i>
+                        <span id="adminName">Admin</span>
+                    </div>
+                    <a href="index.html" class="home-link" title="Kembali ke Beranda">
+                        <i class="fas fa-home"></i>
+                    </a>
+                    <a href="peta.html" class="map-link" title="Buka Peta">
+                        <i class="fas fa-map"></i>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area" id="content-area">
+                <!-- Dashboard Section (tanpa chart) -->
+                <div id="dashboard-section" class="section active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #3498db20; color: #3498db">
+                                <i class="fas fa-file-signature"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-masuk">0</h3>
+                                <p>Permohonan Masuk</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #f39c1220; color: #f39c12">
+                                <i class="fas fa-spinner"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-diproses">0</h3>
+                                <p>Diproses</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #e74c3c20; color: #e74c3c">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-ditolak">0</h3>
+                                <p>Ditolak</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #2ecc7120; color: #2ecc71">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-terbit">0</h3>
+                                <p>Terbit</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Applications -->
+                    <div class="recent-applications">
+                        <div class="card-header">
+                            <h3><i class="fas fa-clock"></i> Permohonan Terbaru</h3>
+                            <a href="#" onclick="showSection('permohonan'); return false;">Lihat Semua <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Pemohon</th>
+                                        <th>Kegiatan</th>
+                                        <th>Lokasi</th>
+                                        <th>Luas (Ha)</th>
+                                        <th>Tanggal</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-permohonan">
+                                    <tr>
+                                        <td colspan="8" class="text-center">Memuat data...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Permohonan Section -->
+                <div id="permohonan-section" class="section">
+                    <div class="section-header">
+                        <h3><i class="fas fa-file-signature"></i> Data Permohonan</h3>
+                        <button class="btn btn-primary" onclick="tambahPermohonan()">
+                            <i class="fas fa-plus"></i> Tambah Permohonan
+                        </button>
+                    </div>
+                    
+                    <!-- Filter -->
+                    <div class="filter-bar">
+                        <input type="text" id="searchInput" placeholder="Cari pemohon atau kegiatan..." onkeyup="filterPermohonan()">
+                        <select id="statusFilter" onchange="filterPermohonan()">
+                            <option value="">Semua Status</option>
+                            <option value="Masuk">Masuk</option>
+                            <option value="Diproses">Diproses</option>
+                            <option value="Ditolak">Ditolak</option>
+                            <option value="Terbit">Terbit</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="exportData()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Pemohon</th>
+                                    <th>Kegiatan</th>
+                                    <th>Lokasi</th>
+                                    <th>Luas (Ha)</th>
+                                    <th>Tanggal</th>
+                                    <th>Status</th>
+                                    <th>File SHP</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="permohonan-table-body">
+                                <tr>
+                                    <td colspan="9" class="text-center">Memuat data...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="pagination">
+                        <button class="page-btn" onclick="prevPage()"><i class="fas fa-chevron-left"></i></button>
+                        <span id="pageInfo">Halaman 1 dari 1</span>
+                        <button class="page-btn" onclick="nextPage()"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- Arsip Section (placeholder) -->
+                <div id="arsip-section" class="section">
+                    <h3><i class="fas fa-archive"></i> Arsip</h3>
+                    <p>Fitur arsip sedang dalam pengembangan.</p>
+                </div>
+
+                <!-- Pengguna Section (placeholder) -->
+                <div id="pengguna-section" class="section">
+                    <h3><i class="fas fa-users"></i> Pengguna</h3>
+                    <p>Fitur pengguna sedang dalam pengembangan.</p>
+                </div>
+
+                <!-- Pengaturan Section (placeholder) -->
+                <div id="pengaturan-section" class="section">
+                    <h3><i class="fas fa-cog"></i> Pengaturan</h3>
+                    <p>Fitur pengaturan sedang dalam pengembangan.</p>
+                </div>
+
+                <!-- Modal Form Permohonan -->
+                <div id="permohonanModal" class="modal">
+                    <div class="modal-content">
+                        <span class="close" onclick="batalModal()">&times;</span>
+                        <h3><i class="fas fa-edit"></i> <span id="modalTitle">Tambah Permohonan</span></h3>
+                        
+                        <form id="permohonanForm" onsubmit="simpanPermohonan(event)">
+                            <input type="hidden" id="permohonanId">
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Nama Pemohon *</label>
+                                    <input type="text" id="pemohon" required placeholder="Masukkan nama pemohon">
+                                </div>
+                                <div class="form-group">
+                                    <label>Jenis Kegiatan *</label>
+                                    <select id="kegiatan" required>
+                                        <option value="">Pilih Kegiatan</option>
+                                        <option value="Apotik">Apotik</option>
+                                        <option value="Rumah Sakit">Rumah Sakit</option>
+                                        <option value="Sekolah">Sekolah</option>
+                                        <option value="Perdagangan">Perdagangan</option>
+                                        <option value="Industri">Industri</option>
+                                        <option value="Permukiman">Permukiman</option>
+                                        <option value="Kantor">Kantor</option>
+                                        <option value="Hotel">Hotel</option>
+                                        <option value="Restoran">Restoran</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Lokasi *</label>
+                                    <input type="text" id="lokasi" required placeholder="Masukkan lokasi">
+                                </div>
+                                <div class="form-group">
+                                    <label>Luas (Ha) *</label>
+                                    <input type="number" id="luas" step="0.01" required placeholder="0.00">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Tanggal Permohonan *</label>
+                                    <input type="date" id="tanggal" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Status *</label>
+                                    <select id="status" required>
+                                        <option value="Masuk">Masuk</option>
+                                        <option value="Diproses">Diproses</option>
+                                        <option value="Ditolak">Ditolak</option>
+                                        <option value="Terbit">Terbit</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Upload File SHP -->
+                            <div class="form-group">
+                                <label>Upload File SHP (ZIP)</label>
+                                <div class="upload-info">
+                                    <i class="fas fa-info-circle"></i> Upload file ZIP yang berisi file SHP (shp, shx, dbf, prj)
+                                </div>
+                                <div class="file-upload" onclick="document.getElementById('fileShp').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>Klik untuk pilih file atau drag & drop</p>
+                                    <p><small>Format: .zip (Maks: 10MB)</small></p>
+                                    <input type="file" id="fileShp" accept=".zip" style="display: none;" onchange="handleFileSelect(this)">
+                                </div>
+                                <div id="fileInfo" style="display: none;" class="file-info">
+                                    <div>
+                                        <i class="fas fa-file-archive"></i>
+                                        <span id="fileName"></span> (<span id="fileSize"></span>)
+                                    </div>
+                                    <div class="remove-file" onclick="removeFile()">
+                                        <i class="fas fa-times"></i> Hapus
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Keterangan</label>
+                                <textarea id="keterangan" rows="3" placeholder="Masukkan keterangan tambahan..."></textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="batalModal()">Batal</button>
+                                <button type="submit" class="btn btn-primary">Simpan</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Profile Modal -->
+                <div id="profileModal" class="modal">
+                    <div class="modal-content">
+                        <span class="close" onclick="closeProfileModal()">&times;</span>
+                        <h3><i class="fas fa-user-circle"></i> Profil Admin</h3>
+                        
+                        <div class="profile-info">
+                            <div class="avatar">
+                                <i class="fas fa-user-circle" style="font-size: 80px; color: #0b3d6d;"></i>
+                            </div>
+                            <p><strong>Username:</strong> <span id="profileUsername">admin</span></p>
+                            <p><strong>Nama:</strong> <span id="profileName">Administrator</span></p>
+                            <p><strong>Email:</strong> <span id="profileEmail">admin@pupr.tts.go.id</span></p>
+                            <p><strong>Terakhir Login:</strong> <span id="lastLogin">-</span></p>
+                            
+                            <button class="btn btn-primary" onclick="ubahPassword()">
+                                <i class="fas fa-key"></i> Ubah Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript Admin -->
+    <script src="js/admin.js"></script>
+    
+    <!-- Fallback JavaScript -->
+    <script>
+        console.log('Mencoba memuat admin.js...');
+        
+        // Fungsi untuk menangani file upload
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                
+                // Validasi ukuran file (maks 10MB)
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('Ukuran file maksimal 10MB');
+                    input.value = '';
+                    return;
+                }
+                
+                // Validasi ekstensi file
+                if (!file.name.toLowerCase().endsWith('.zip')) {
+                    alert('File harus berformat .zip');
+                    input.value = '';
+                    return;
+                }
+                
+                // Tampilkan info file
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(2) + ' KB';
+                document.getElementById('fileInfo').style.display = 'flex';
+                
+                console.log('File selected:', file.name);
+            }
+        }
+        
+        // Fungsi untuk menghapus file yang dipilih
+        function removeFile() {
+            document.getElementById('fileShp').value = '';
+            document.getElementById('fileInfo').style.display = 'none';
+        }
+        
+        // Fungsi untuk membatalkan modal
+        function batalModal() {
+            const modal = document.getElementById('permohonanModal');
+            modal.style.display = 'none';
+            resetForm();
+        }
+        
+        // Fungsi untuk mereset form
+        function resetForm() {
+            document.getElementById('permohonanForm').reset();
+            document.getElementById('permohonanId').value = '';
+            document.getElementById('modalTitle').textContent = 'Tambah Permohonan';
+            removeFile(); // Hapus file yang dipilih
+        }
+        
+        // Fungsi untuk menutup modal dengan klik di luar
+        window.onclick = function(event) {
+            const modal = document.getElementById('permohonanModal');
+            if (event.target == modal) {
+                batalModal();
+            }
+        }
+        
+        window.onerror = function(msg, url, lineNo, columnNo, error) {
+            if (url && url.includes('admin.js')) {
+                document.body.innerHTML += '<div style="color:red; padding:20px; background:#ffeeee; border:2px solid red; margin:20px; position:fixed; top:0; left:0; right:0; z-index:9999;"><strong>ERROR:</strong> File admin.js tidak ditemukan!<br>Pastikan file admin.js ada di folder js/</div>';
+            }
+        };
+    </script>
+</body>
+</html>

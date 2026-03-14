@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Analisis PKKPR - RDTR</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Turf JS untuk analisis spasial -->
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+    
+    <!-- ShpJS untuk membaca Shapefile -->
+    <script src="https://unpkg.com/shpjs@latest/dist/shp.js"></script>
+    
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- CSS Kustom untuk peta -->
+    <link rel="stylesheet" href="css/map.css">
+    
+    <style>
+        /* Penyesuaian header agar konsisten dengan index */
+        header {
+            background: #0b3d6d;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding: 10px 20px;
+        }
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logo {
+            height: 45px;
+        }
+        .nav-left span {
+            color: white;
+            font-weight: 600;
+            font-size: 1.5rem;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .nav ul {
+            list-style: none;
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        .nav ul li {
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .nav ul li a {
+            color: white;
+            text-decoration: none;
+        }
+        .nav ul li:hover a {
+            color: #7cc3ff;
+        }
+        .nav ul li.active a {
+            color: #ffcc00;
+            font-weight: 600;
+        }
+        /* Tombol home di header kanan */
+        .home-button {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 30px;
+            color: white;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+        .home-button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        /* Container untuk map dan sidebar */
+        #container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        #sidebar {
+            width: 380px;
+            background: white;
+            padding: 16px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+        /* Form styling */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #0b3d6d;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-group textarea {
+            resize: vertical;
+        }
+        .btn-submit {
+            background: #0b3d6d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: 0.3s;
+        }
+        .btn-submit:hover {
+            background: #1a5a9c;
+        }
+        .btn-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .info-note {
+            background: #e7f3ff;
+            border-left: 4px solid #0b3d6d;
+            padding: 10px;
+            margin: 15px 0;
+            font-size: 13px;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            display: none;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            display: none;
+        }
+        /* Responsif */
+        @media (max-width: 768px) {
+            .nav-left span {
+                font-size: 1.2rem;
+                white-space: normal;
+            }
+            .nav ul {
+                gap: 15px;
+            }
+            #sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER dengan logo dan navigasi -->
+<header>
+    <div class="nav">
+        <div class="nav-left">
+            <img src="img/logo.png" class="logo" alt="Logo">
+            <span>Dinas PUPR Kabupaten Timor Tengah Selatan</span>
+        </div>
+        <ul>
+            <li><a href="index.html">Beranda</a></li>
+            <li><a href="#">Data</a></li>
+            <li class="active"><a href="peta.html">Peta</a></li>
+            <li><a href="#">Tentang</a></li>
+        </ul>
+        <a href="index.html" class="home-button" title="Kembali ke Beranda">
+            <i class="fas fa-home"></i> Beranda
+        </a>
+    </div>
+</header>
+
+<!-- Kontainer utama -->
+<div id="container">
+    <div id="sidebar">
+        <h3><i class="fas fa-clipboard-list"></i> PANEL ANALISIS</h3>
+        
+        <!-- Form Upload File -->
+        <div class="upload-container">
+            <label for="uploadGeoJSON"><b><i class="fas fa-upload"></i> Upload Data Pemohon (Geojson/Shapefile ZIP):</b></label>
+            <input type="file" id="uploadGeoJSON" accept=".geojson,.json,.zip">
+            <div class="upload-info">
+                Format didukung: .geojson, .json, .zip (berisi shapefile)
+            </div>
+        </div>
+        
+        <!-- Form Data Pemohon -->
+        <div class="info-note">
+            <i class="fas fa-info-circle"></i> Isi data pemohon setelah upload file untuk mengajukan permohonan.
+        </div>
+        
+        <div class="form-group">
+            <label for="namaPemohon">Nama Pemohon *</label>
+            <input type="text" id="namaPemohon" placeholder="Masukkan nama lengkap" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="telepon">Nomor Telepon</label>
+            <input type="tel" id="telepon" placeholder="Contoh: 081234567890">
+        </div>
+        
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="contoh@email.com">
+        </div>
+        
+        <div class="form-group">
+            <label for="alamatLokasi">Alamat Lokasi (Deskripsi) *</label>
+            <textarea id="alamatLokasi" rows="2" placeholder="Masukkan alamat lokasi yang dimohon" required></textarea>
+        </div>
+        
+        <!-- Input Jenis Kegiatan -->
+        <div class="form-group">
+            <label for="jenisKegiatan"><i class="fas fa-briefcase"></i> Jenis Kegiatan *</label>
+            <select id="jenisKegiatan" required>
+                <option value="">-- Pilih Kegiatan --</option>
+                <option value="Apotik">Apotik</option>
+                <option value="Rumah Sakit">Rumah Sakit</option>
+                <option value="Sekolah">Sekolah</option>
+                <option value="Perdagangan">Perdagangan</option>
+                <option value="Industri">Industri</option>
+                <option value="Permukiman">Permukiman</option>
+                <option value="Kantor">Kantor</option>
+                <option value="Hotel">Hotel</option>
+                <option value="Restoran">Restoran</option>
+                <option value="Lainnya">Lainnya (isi manual)</option>
+            </select>
+            <input type="text" id="kegiatanLainnya" placeholder="Ketik kegiatan lain..." style="display:none; margin-top:5px;">
+        </div>
+        
+        <!-- Tombol Ajukan Permohonan (awalnya disabled) -->
+        <button class="btn-submit" id="btnAjukan" disabled onclick="ajukanPermohonan()">
+            <i class="fas fa-paper-plane"></i> AJUKAN PERMOHONAN
+        </button>
+        
+        <!-- Tempat pesan sukses/error -->
+        <div id="successMessage" class="success-message"></div>
+        <div id="errorMessage" class="error-message"></div>
+        
+        <h4 style="margin-top: 20px;"><i class="fas fa-chart-bar"></i> HASIL ANALISIS</h4>
+        <div id="hasilAnalisis">
+            <div class="info" style="padding: 15px; text-align: center;">
+                <p><i class="fas fa-arrow-up"></i> Upload file untuk memulai analisis</p>
+                <p style="font-size: 12px; color: #666;">Format: GeoJSON atau Shapefile (ZIP)</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="map"></div>
+</div>
+
+<!-- Script untuk mengatur input kegiatan lainnya -->
+<script>
+    // Tampilkan input manual jika memilih "Lainnya"
+    document.getElementById('jenisKegiatan').addEventListener('change', function() {
+        const lainnya = document.getElementById('kegiatanLainnya');
+        lainnya.style.display = this.value === 'Lainnya' ? 'block' : 'none';
+        if (this.value !== 'Lainnya') {
+            lainnya.value = ''; // kosongkan jika bukan lainnya
+        }
+    });
+</script>
+
+<!-- File JS Utama (map.js) - pastikan sudah sesuai -->
+<script src="js/map.js"></script>
+
+<!-- Script tambahan untuk mengelola pengajuan permohonan dan layer data pemohon -->
+<script>
+    // Variabel global untuk menyimpan hasil analisis
+    let hasilAnalisisTerakhir = null; // { luasTotal, zonaResult, totalIntersect }
+    let geojsonUploaded = null; // menyimpan geojson yang diupload
+
+    // Fungsi ini dipanggil dari map.js setelah analisis selesai
+    function setHasilAnalisis(luasTotal, zonaResult, totalIntersect) {
+        hasilAnalisisTerakhir = { luasTotal, zonaResult, totalIntersect };
+        // Aktifkan tombol ajukan jika semua data terisi
+        cekFormDanAktifkanTombol();
+    }
+
+    // Fungsi untuk menyimpan geojson yang diupload (dipanggil dari map.js)
+    function setGeojsonUploaded(geojson) {
+        geojsonUploaded = geojson;
+    }
+
+    // Cek apakah form dan analisis sudah siap
+    function cekFormDanAktifkanTombol() {
+        const nama = document.getElementById('namaPemohon').value.trim();
+        const alamat = document.getElementById('alamatLokasi').value.trim();
+        const kegiatan = document.getElementById('jenisKegiatan').value;
+        const kegiatanLainnya = document.getElementById('kegiatanLainnya').value.trim();
+        const kegiatanFinal = kegiatan === 'Lainnya' ? kegiatanLainnya : kegiatan;
+        
+        const formValid = nama !== '' && alamat !== '' && kegiatanFinal !== '';
+        const analisisValid = hasilAnalisisTerakhir !== null && geojsonUploaded !== null;
+        
+        document.getElementById('btnAjukan').disabled = !(formValid && analisisValid);
+    }
+
+    // Event listener untuk input form
+    document.getElementById('namaPemohon').addEventListener('input', cekFormDanAktifkanTombol);
+    document.getElementById('alamatLokasi').addEventListener('input', cekFormDanAktifkanTombol);
+    document.getElementById('jenisKegiatan').addEventListener('change', cekFormDanAktifkanTombol);
+    document.getElementById('kegiatanLainnya').addEventListener('input', cekFormDanAktifkanTombol);
+
+    // Fungsi untuk mengajukan permohonan
+    function ajukanPermohonan() {
+        if (!hasilAnalisisTerakhir || !geojsonUploaded) {
+            tampilkanPesan('error', 'Harap upload file dan tunggu analisis selesai.');
+            return;
+        }
+
+        // Ambil data dari form
+        const nama = document.getElementById('namaPemohon').value.trim();
+        const telepon = document.getElementById('telepon').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const alamatLokasi = document.getElementById('alamatLokasi').value.trim();
+        const kegiatanSelect = document.getElementById('jenisKegiatan').value;
+        const kegiatanLainnya = document.getElementById('kegiatanLainnya').value.trim();
+        const kegiatan = kegiatanSelect === 'Lainnya' ? kegiatanLainnya : kegiatanSelect;
+
+        if (!nama || !alamatLokasi || !kegiatan) {
+            tampilkanPesan('error', 'Harap isi semua field yang wajib (nama, alamat, kegiatan).');
+            return;
+        }
+
+        // Buat objek permohonan
+        const permohonan = {
+            id: Date.now().toString(), // ID unik
+            pemohon: nama,
+            kegiatan: kegiatan,
+            lokasi: alamatLokasi,
+            luas: hasilAnalisisTerakhir.luasTotal / 10000, // dalam hektar (sudah dari map.js)
+            tanggal: new Date().toISOString().split('T')[0],
+            status: 'Masuk', // status awal
+            keterangan: `Telp: ${telepon || '-'}, Email: ${email || '-'}`,
+            // Opsional: simpan geojson sebagai string
+            geojson: JSON.stringify(geojsonUploaded),
+            // Bisa juga simpan detail analisis
+            analisis: hasilAnalisisTerakhir
+        };
+
+        // Simpan ke localStorage
+        let dataPermohonan = [];
+        const stored = localStorage.getItem('permohonanData');
+        if (stored) {
+            dataPermohonan = JSON.parse(stored);
+        }
+        dataPermohonan.push(permohonan);
+        localStorage.setItem('permohonanData', JSON.stringify(dataPermohonan));
+
+        // Tampilkan pesan sukses
+        tampilkanPesan('success', 'Permohonan berhasil diajukan! Silakan cek status di admin.');
+
+        // Refresh layer data pemohon di peta
+        if (typeof loadPermohonanLayer === 'function') {
+            // Hapus layer lama jika ada
+            if (window.pemohonLayer) {
+                map.removeLayer(window.pemohonLayer);
+            }
+            loadPermohonanLayer();
+        }
+    }
+
+    function tampilkanPesan(tipe, teks) {
+        const successDiv = document.getElementById('successMessage');
+        const errorDiv = document.getElementById('errorMessage');
+        if (tipe === 'success') {
+            successDiv.innerHTML = '<i class="fas fa-check-circle"></i> ' + teks;
+            successDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+            setTimeout(() => { successDiv.style.display = 'none'; }, 5000);
+        } else {
+            errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + teks;
+            errorDiv.style.display = 'block';
+            successDiv.style.display = 'none';
+            setTimeout(() => { errorDiv.style.display = 'none'; }, 5000);
+        }
+    }
+
+    // Override fungsi tampilkanHasil di map.js (akan dipanggil dari sana)
+    // Kita perlu memodifikasi map.js agar memanggil setHasilAnalisis.
+    // Tapi karena map.js sudah ada, kita bisa menambahkan hook di sini.
+    // Alternatif: di map.js, setelah memanggil tampilkanHasil, kita tambahkan baris:
+    // if (typeof setHasilAnalisis === 'function') setHasilAnalisis(luasTotal, zonaResult, totalIntersect);
+    // Untuk sementara, kita akan mengasumsikan map.js sudah dimodifikasi.
+
+    // Untuk memastikan, kita akan menambahkan event listener bahwa map.js sudah dimuat
+    window.addEventListener('load', function() {
+        console.log('Peta siap, menunggu analisis...');
+        // Muat layer permohonan setelah peta siap
+        if (typeof map !== 'undefined') {
+            loadPermohonanLayer();
+        } else {
+            // Tunggu map didefinisikan
+            const checkMap = setInterval(function() {
+                if (typeof map !== 'undefined') {
+                    clearInterval(checkMap);
+                    loadPermohonanLayer();
+                }
+            }, 100);
+        }
+    });
+
+    // Layer untuk menampilkan data pemohon dari localStorage
+    function loadPermohonanLayer() {
+        const stored = localStorage.getItem('permohonanData');
+        if (!stored) return;
+
+        const dataPermohonan = JSON.parse(stored);
+        const features = [];
+
+        dataPermohonan.forEach(item => {
+            if (item.geojson) {
+                try {
+                    const geojson = JSON.parse(item.geojson);
+                    // Gabungkan properti item ke setiap feature
+                    if (geojson.type === 'FeatureCollection') {
+                        geojson.features.forEach(f => {
+                            f.properties = { ...f.properties, ...item, id: item.id };
+                            features.push(f);
+                        });
+                    } else if (geojson.type === 'Feature') {
+                        geojson.properties = { ...geojson.properties, ...item, id: item.id };
+                        features.push(geojson);
+                    }
+                } catch (e) {
+                    console.error('Gagal parse GeoJSON:', e);
+                }
+            }
+        });
+
+        if (features.length === 0) return;
+
+        const featureCollection = {
+            type: 'FeatureCollection',
+            features: features
+        };
+
+        // Style berdasarkan status
+        function getStyle(feature) {
+            const status = feature.properties.status;
+            let color = '#3388ff';
+            if (status === 'Masuk') color = '#3498db';
+            else if (status === 'Diproses') color = '#f39c12';
+            else if (status === 'Ditolak') color = '#e74c3c';
+            else if (status === 'Terbit') color = '#2ecc71';
+            return {
+                color: color,
+                weight: 2,
+                opacity: 1,
+                fillColor: color,
+                fillOpacity: 0.2
+            };
+        }
+
+        // Buat layer GeoJSON
+        window.pemohonLayer = L.geoJSON(featureCollection, {
+            style: getStyle,
+            onEachFeature: (feature, layer) => {
+                const p = feature.properties;
+                layer.bindPopup(`
+                    <b>Pemohon:</b> ${p.pemohon}<br>
+                    <b>Kegiatan:</b> ${p.kegiatan}<br>
+                    <b>Lokasi:</b> ${p.lokasi}<br>
+                    <b>Luas:</b> ${p.luas} Ha<br>
+                    <b>Tanggal:</b> ${p.tanggal}<br>
+                    <b>Status:</b> ${p.status}
+                `);
+            }
+        });
+
+        // Tambahkan ke peta
+        window.pemohonLayer.addTo(map);
+
+        // Tambahkan ke kontrol layer jika ada
+        if (window.layerControl) {
+            window.layerControl.addOverlay(window.pemohonLayer, 'Data Pemohon');
+        } else {
+            // Buat kontrol layer baru
+            const baseLayers = {};
+            const overlays = { 'Data Pemohon': window.pemohonLayer };
+            window.layerControl = L.control.layers(baseLayers, overlays).addTo(map);
+        }
+    }
+</script>
+
+</body>
+</html>
